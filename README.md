@@ -1,2 +1,27 @@
-# precision-agri-vision
-🌱 Precision Agri-Vision is an AI-powered smart agriculture platform that helps farmers detect crop diseases from plant images using Gemini AI. It provides disease diagnosis, confidence score, symptoms, treatment guidance, and prevention tips through a simple farmer-friendly interface
+# Precision Agri-Vision
+
+AI-powered crop disease detection using Gemini Vision.
+
+## Security
+
+The Gemini API key is **not** stored in `index.html`.
+The browser calls `/api/analyze`, and the server reads `GEMINI_API_KEY`
+from an environment variable.
+
+## Deploy
+
+Deploy this project to Vercel and add this environment variable:
+
+`GEMINI_API_KEY`
+
+Do not commit `.env` or any real API key to GitHub.
+
+## Local development
+
+Create `.env.local`:
+
+```text
+GEMINI_API_KEY=your_real_key
+```
+
+Then run with Vercel's local development environment.

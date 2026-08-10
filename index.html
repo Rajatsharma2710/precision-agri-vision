@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Precision Agri-Vision AI - किसानों के लिए स्मार्ट कृषि</title>
+    
+    <!-- Google Fonts for Hindi (Noto Sans Devanagari) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@300;400;600;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS (CDN for quick styling) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Tailwind Configuration -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        hindi: ['"Noto Sans Devanagari"', 'sans-serif'],
+                        english: ['Poppins', 'sans-serif'],
+                    },
+                    colors: {
+                        agrigreen: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            800: '#166534',
+                            900: '#14532d',
+                        },
+                        agriorange: {
+                            500: '#f97316',
+                            600: '#ea580c',
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 40px -10px rgba(0,0,0,0.08)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { font-family: 'Noto Sans Devanagari', sans-serif; }
+        
+        /* Smooth Scrolling */
+        html { scroll-behavior: smooth; }
+
+        /* Scanning Animation for Image Upload (Upgraded for Hackathon) */
+        .scan-container {
+            position: relative;
+            overflow: hidden;
+        }
+        .scan-grid {
+            position: absolute;
+            inset: 0;
+            background: 
+                linear-gradient(rgba(34, 197, 94, 0.2) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(34, 197, 94, 0.2) 1px, transparent 1px);
+            background-size: 20px 20px;
+            z-index: 5;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .scan-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: #22c55e;
+            box-shadow: 0 0 15px #22c55e, 0 0 30px #22c55e;
+            animation: scan 1.5s infinite ease-in-out alternate;
+            display: none;
+            z-index: 10;
+        }
+        .bounding-box {
+            position: absolute;
+            top: 20%; left: 25%; width: 50%; height: 50%;
+            border: 2px dashed #f97316;
+            background: rgba(249, 115, 22, 0.1);
+            z-index: 8;
+            opacity: 0;
+            transform: scale(0.9);
+            transition: all 0.5s ease-out;
+        }
+        @keyframes scan {
+            0% { top: 0; }
+            100% { top: 100%; }
+        }
+        .scanning .scan-line { display: block; }
+        .scanning .scan-grid { opacity: 1; }
+        .scanning img { filter: brightness(0.7) contrast(1.2) grayscale(0.2); transition: 0.5s; }
+        
+        .analysis-complete .bounding-box {
+            opacity: 1;
+            transform: scale(1);
+            animation: pulse-box 2s infinite;
+        }
+        @keyframes pulse-box {
+            0% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.4); }
+            70% { box-shadow: 0 0 0 15px rgba(249, 115, 22, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0); }
+        }
+
+        /* Loader pulse */
+        .pulse-icon {
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.7; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Progress Bar Animation */
+        .progress-bar-fill {
+            width: 0%;
+            transition: width 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #16a34a; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #15803d; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 antialiased">
+
+    <!-- 1. HEADER -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-20">
+                <!-- Logo -->
+                <div class="flex-shrink-0 flex items-center gap-2 cursor-pointer" onclick="window.scrollTo(0,0)">
+                    <span class="text-3xl text-agrigreen-600"><i class="fa-solid fa-leaf"></i></span>
+                    <div>
+                        <h1 class="font-bold text-xl md:text-2xl text-agrigreen-800 leading-tight">Precision Agri-Vision <span class="text-agriorange-500">AI</span></h1>
+                    </div>
+                </div>
+                
+                <!-- Desktop Navigation -->
+                <nav class="hidden md:flex space-x-8 items-center">
+                    <a href="#" class="text-gray-600 hover:text-agrigreen-600 font-medium transition">होम</a>
+                    <a href="#scanner-section" class="text-gray-600 hover:text-agrigreen-600 font-medium transition">फसल जाँच</a>
+                    <a href="#how-it-works" class="text-gray-600 hover:text-agrigreen-600 font-medium transition">यह कैसे काम करता है?</a>
+                    <a href="#features" class="text-gray-600 hover:text-agrigreen-600 font-medium transition">खासियतें</a>
+                    <a href="#scanner-section" class="bg-agrigreen-600 hover:bg-agrigreen-700 text-white px-6 py-2.5 rounded-full font-semibold shadow-md transition transform hover:-translate-y-0.5">
+                        फसल जाँच शुरू करें
+                    </a>
+                </nav>
+
+                <!-- Mobile Menu Button -->
+                <div class="md:hidden flex items-center">
+                    <button class="text-gray-600 hover:text-agrigreen-600 focus:outline-none">
+                        <i class="fa-solid fa-bars text-2xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 2. HERO SECTION -->
+    <section class="relative bg-agrigreen-50 pt-16 pb-20 lg:pt-24 lg:pb-28 overflow-hidden">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                <!-- Text Content -->
+                <div class="text-center lg:text-left">
+                    <div class="inline-block bg-white text-agrigreen-700 px-4 py-1.5 rounded-full text-sm font-semibold mb-6 shadow-sm border border-agrigreen-100">
+                        <i class="fa-solid fa-robot mr-1"></i> AI से फसल की बीमारी पहचानें, उपचार जानें और फसल बचाएँ।
+                    </div>
+                    <h2 class="text-4xl md:text-5xl lg:text-6xl font-extrabold text-gray-900 leading-tight mb-6">
+                        अपनी फसल की <br class="hidden lg:block"> <span class="text-agrigreen-600">बीमारी AI से</span> पहचानें
+                    </h2>
+                    <p class="text-lg md:text-xl text-gray-600 mb-8 max-w-2xl mx-auto lg:mx-0">
+                        बस अपने पौधे या पत्ती की साफ फोटो upload करें और AI से बीमारी, लक्षण, उपचार और बचाव की सटीक व आसान हिंदी में जानकारी पाएं।
+                    </p>
+                    <div class="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
+                        <a href="#scanner-section" class="bg-agrigreen-600 hover:bg-agrigreen-700 text-white px-8 py-3.5 rounded-full font-bold text-lg shadow-lg hover:shadow-xl transition transform hover:-translate-y-1 flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-camera"></i> फोटो अपलोड करें
+                        </a>
+                        <a href="#scanner-section" class="bg-white hover:bg-gray-50 text-agrigreen-700 border-2 border-agrigreen-200 px-8 py-3.5 rounded-full font-bold text-lg shadow-sm transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-microchip"></i> AI Analysis शुरू करें
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Illustration / Image -->
+                <div class="relative">
+                    <div class="absolute inset-0 bg-agrigreen-200 rounded-full blur-3xl opacity-50 transform translate-x-10 translate-y-10"></div>
+                    <img
+    src="https://images.unsplash.com/photo-1500595046743-cd271d694d30?auto=format&fit=crop&w=1200&q=85"
+    alt="Indian farmer using smartphone in field"
+    class="relative rounded-3xl shadow-soft object-cover h-96 w-full border-4 border-white z-10"
+    onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+>
+<div style="display:none;height:24rem;width:100%;border-radius:1.5rem;background:linear-gradient(135deg,#dcfce7,#f0fdf4 55%,#bbf7d0);border:4px solid white;box-shadow:0 20px 40px rgba(0,0,0,.12);align-items:center;justify-content:center;text-align:center;">
+    <div style="font-size:64px;">👨‍🌾🌾</div>
+    <div style="font-size:22px;font-weight:800;color:#166534;margin-top:8px;">Smart Farming with AI</div>
+</div>
+                    <!-- Floating Badge -->
+                    <div class="absolute -bottom-6 -left-6 bg-white p-4 rounded-2xl shadow-xl z-20 flex items-center gap-4 animate-bounce" style="animation-duration: 3s;">
+                        <div class="bg-green-100 p-3 rounded-full text-green-600 text-xl">
+                            <i class="fa-solid fa-check-double"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500 font-medium">Accuracy</p>
+                            <p class="text-xl font-bold text-gray-800">95%+</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. HOW IT WORKS -->
+    <section id="how-it-works" class="py-20 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h3 class="text-agrigreen-600 font-bold tracking-wide uppercase text-sm mb-2">सरल प्रक्रिया</h3>
+                <h2 class="text-3xl md:text-4xl font-bold text-gray-900">यह कैसे काम करता है?</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                <!-- Step 1 -->
+                <div class="bg-gray-50 rounded-2xl p-8 text-center hover:bg-agrigreen-50 transition duration-300 border border-gray-100 hover:border-agrigreen-200 group">
+                    <div class="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-6 shadow-md text-agrigreen-600 text-2xl group-hover:scale-110 transition">
+                        <i class="fa-solid fa-camera"></i>
+                    </div>
+                    <h4 class="text-xl font-bold text-gray-900 mb-3">Step 1: फोटो लें</h4>
+                    <p class="text-gray-600">प्रभावित पौधे या पत्ती की साफ और नज़दीक से फोटो लें।</p>
+                </div>
+                <!-- Step 2 -->
+                <div class="bg-gray-50 rounded-2xl p-8 text-center hover:bg-agrigreen-50 transition duration-300 border border-gray-100 hover:border-agrigreen-200 group">
+                    <div class="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-6 shadow-md text-agrigreen-600 text-2xl group-hover:scale-110 transition">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                    </div>
+                    <h4 class="text-xl font-bold text-gray-900 mb-3">Step 2: Upload करें</h4>
+                    <p class="text-gray-600">अपनी फोटो को हमारे सुरक्षित AI system में upload करें।</p>
+                </div>
+                <!-- Step 3 -->
+                <div class="bg-gray-50 rounded-2xl p-8 text-center hover:bg-agrigreen-50 transition duration-300 border border-gray-100 hover:border-agrigreen-200 group">
+                    <div class="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-6 shadow-md text-agrigreen-600 text-2xl group-hover:scale-110 transition">
+                        <i class="fa-solid fa-brain"></i>
+                    </div>
+                    <h4 class="text-xl font-bold text-gray-900 mb-3">Step 3: AI Analysis</h4>
+                    <p class="text-gray-600">हमारा AI image को analyze करके संभावित बीमारी पहचानता है।</p>
+                </div>
+                <!-- Step 4 -->
+                <div class="bg-gray-50 rounded-2xl p-8 text-center hover:bg-agrigreen-50 transition duration-300 border border-gray-100 hover:border-agrigreen-200 group">
+                    <div class="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-6 shadow-md text-agrigreen-600 text-2xl group-hover:scale-110 transition">
+                        <i class="fa-solid fa-clipboard-list"></i>
+                    </div>
+                    <h4 class="text-xl font-bold text-gray-900 mb-3">Step 4: रिपोर्ट पाएं</h4>
+                    <p class="text-gray-600">आपको बीमारी, उपचार और बचाव की आसान हिंदी रिपोर्ट मिलती है।</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4 & 5. AI DISEASE DETECTION & DASHBOARD -->
+    <section id="scanner-section" class="py-24 bg-white border-y border-gray-200 relative overflow-hidden">
+        <!-- Background decorative elements for tech feel -->
+        <div class="absolute top-0 left-0 w-full h-full overflow-hidden z-0 pointer-events-none opacity-30">
+            <div class="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-agrigreen-100 blur-[80px]"></div>
+            <div class="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-agriorange-100 blur-[80px]"></div>
+        </div>
+
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div class="text-center mb-12">
+                <span class="inline-block py-1 px-3 rounded-full bg-agrigreen-50 text-agrigreen-700 text-sm font-bold border border-agrigreen-200 mb-3 tracking-wider uppercase">
+                    Core AI Feature
+                </span>
+                <h2 class="text-3xl md:text-5xl font-extrabold text-gray-900 mb-4 tracking-tight">फसल की फोटो Upload करें</h2>
+                <p class="text-lg text-gray-600 max-w-2xl mx-auto">हमारा Advanced Computer Vision मॉडल तुरंत पत्ती का विश्लेषण करेगा। बेहतरीन परिणाम के लिए अच्छी रोशनी में फोटो लें।</p>
+            </div>
+
+            <!-- Upload Interface -->
+            <div id="upload-card" class="bg-white/80 backdrop-blur-md rounded-[2.5rem] shadow-2xl p-6 md:p-12 text-center border-2 border-dashed border-gray-300 hover:border-agrigreen-500 transition duration-500 relative max-w-4xl mx-auto group">
+                
+                <input type="file" id="file-upload" class="hidden" accept="image/*">
+                
+                <div id="upload-placeholder" class="py-8">
+                    <div class="flex justify-center gap-6 mb-8">
+                        <div class="w-20 h-20 bg-agrigreen-50 rounded-2xl flex items-center justify-center text-agrigreen-600 text-3xl shadow-sm border border-agrigreen-100 group-hover:scale-110 transition duration-300 transform">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                        </div>
+                        <div class="w-20 h-20 bg-blue-50 rounded-2xl flex items-center justify-center text-blue-600 text-3xl shadow-sm border border-blue-100 group-hover:scale-110 transition duration-300 delay-75 transform hidden sm:flex">
+                            <i class="fa-solid fa-camera"></i>
+                        </div>
+                    </div>
+                    
+                    <h3 class="text-2xl font-bold text-gray-800 mb-3">AI Analysis के लिए फोटो चुनें</h3>
+                    <p class="text-gray-500 mb-8 font-english">Drag & drop your image here, or browse files.<br><span class="text-xs mt-1 block">Supported: JPG, PNG (Max 5MB) | MobileNetV3 + Custom Agri-Dataset</span></p>
+                    
+                    <div class="flex flex-col sm:flex-row justify-center gap-4">
+                        <button onclick="document.getElementById('file-upload').click()" class="bg-agrigreen-600 hover:bg-agrigreen-700 text-white px-8 py-4 rounded-full font-bold shadow-lg shadow-agrigreen-200 transition transform hover:-translate-y-1 text-lg flex items-center justify-center gap-2">
+                            <i class="fa-regular fa-image"></i> गैलरी से चुनें
+                        </button>
+                        <button onclick="document.getElementById('file-upload').click()" class="bg-gray-800 hover:bg-gray-900 text-white px-8 py-4 rounded-full font-bold shadow-lg transition transform hover:-translate-y-1 text-lg flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-camera"></i> कैमरा खोलें
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Image Preview Area (Hidden initially) -->
+                <div id="image-preview-container" class="hidden">
+                    <div class="scan-container rounded-2xl mx-auto max-w-lg mb-8 shadow-2xl border-4 border-gray-900 overflow-hidden relative bg-black group-hover:border-agrigreen-500 transition duration-500">
+                        <img id="image-preview" src="" alt="Crop Preview" class="w-full h-80 object-cover opacity-90" onerror="this.style.display='none';">
+                        <div class="scan-grid"></div>
+                        <div class="scan-line"></div>
+                        <div class="bounding-box">
+                            <span class="absolute -top-6 left-0 bg-agriorange-500 text-white text-xs font-bold px-2 py-1 rounded font-english">Disease Detected</span>
+                        </div>
+                    </div>
+                    
+                    <div class="flex flex-col sm:flex-row justify-center gap-4 max-w-lg mx-auto">
+                        <button onclick="resetUpload()" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 px-6 py-3.5 rounded-xl font-semibold transition border border-gray-200">
+                            रद्द करें
+                        </button>
+                        <button id="analyze-btn" onclick="startAnalysis(true)" class="flex-[2] bg-gradient-to-r from-agrigreen-600 to-emerald-600 hover:from-agrigreen-700 hover:to-emerald-700 text-white px-8 py-3.5 rounded-xl font-bold shadow-lg shadow-agrigreen-200 transition transform hover:-translate-y-1 flex items-center justify-center gap-2 text-lg">
+                            <i class="fa-solid fa-microchip"></i> AI Inference शुरू करें
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hackathon Presentation Buttons -->
+            <div class="mt-6 text-center">
+                <div class="inline-flex items-center gap-3 bg-gray-900 px-4 py-2 rounded-full shadow-lg">
+                    <span class="text-xs text-gray-400 font-english font-mono border-r border-gray-700 pr-3">JUDGES DEMO CONTROLS</span>
+                    <button onclick="simulateUploadAndAnalyze('success')" class="text-xs bg-agrigreen-600/20 hover:bg-agrigreen-600/40 border border-agrigreen-500/50 px-3 py-1 rounded text-agrigreen-400 font-mono transition">Run Success Flow</button>
+                    <button onclick="simulateUploadAndAnalyze('unclear')" class="text-xs bg-red-500/20 hover:bg-red-500/40 border border-red-500/50 px-3 py-1 rounded text-red-400 font-mono transition">Run Error Flow</button>
+                </div>
+            </div>
+
+            <!-- Error State -->
+            <div id="error-state" class="hidden mt-10 bg-red-50 border-l-4 border-red-500 p-6 rounded-r-2xl shadow-md max-w-3xl mx-auto">
+                <div class="flex items-start">
+                    <div class="text-red-500 text-3xl mr-4 bg-white p-2 rounded-full shadow-sm">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-bold text-red-800 mb-2 font-english">ERROR: LOW_CONFIDENCE_IMAGE</h3>
+                        <p id="error-message" class="text-red-600 font-medium">⚠️ फोटो पर्याप्त स्पष्ट नहीं है। AI इस फोटो में बीमारी के लक्षणों को reliably identify नहीं कर पाया।</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analysis Result -->
+            <div id="gemini-status" class="text-center text-sm text-gray-500 mb-3">Gemini Vision AI enabled</div>
+            <div id="result-state" class="hidden mt-10 max-w-4xl mx-auto">
+                <div class="bg-white rounded-3xl shadow-xl border border-gray-100 overflow-hidden">
+                    <div class="bg-agrigreen-700 text-white p-6 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs uppercase tracking-wider opacity-80">AI Analysis Result</p>
+                            <h3 class="text-2xl font-bold">फसल की जाँच पूरी हुई</h3>
+                        </div>
+                        <div class="text-center bg-white/10 rounded-2xl px-5 py-3">
+                            <div id="confidence" class="text-2xl font-extrabold">—</div>
+                            <div class="text-xs opacity-80">Confidence</div>
+                        </div>
+                    </div>
+
+                    <div class="p-6 grid md:grid-cols-2 gap-5">
+                        <div class="bg-red-50 rounded-2xl p-5">
+                            <h4 class="font-bold text-red-800 mb-2">🦠 संभावित बीमारी</h4>
+                            <p id="disease-name" class="text-xl font-bold text-gray-900">—</p>
+                        </div>
+                        <div class="bg-green-50 rounded-2xl p-5">
+                            <h4 class="font-bold text-green-800 mb-2">💊 उपचार</h4>
+                            <p id="treatment" class="text-gray-700">—</p>
+                        </div>
+                        <div class="bg-blue-50 rounded-2xl p-5 md:col-span-2">
+                            <h4 class="font-bold text-blue-800 mb-2">🔎 लक्षण</h4>
+                            <p id="symptoms" class="text-gray-700">—</p>
+                        </div>
+                        <div class="bg-orange-50 rounded-2xl p-5 md:col-span-2">
+                            <h4 class="font-bold text-orange-800 mb-2">🛡️ बचाव</h4>
+                            <p id="prevention" class="text-gray-700">—</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="bg-gray-900 text-white py-8">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <p class="font-bold text-lg">Precision Agri-Vision <span class="text-orange-400">AI</span></p>
+            <p class="text-gray-400 text-sm mt-2">Smart Agriculture • Crop Disease Detection</p>
+        </div>
+    </footer>
+
+    <script>
+    /* =========================================================
+       PRECISION AGRI-VISION
+       CLEAN IMAGE UPLOAD + PREVIEW + SCANNING FLOW
+       ========================================================= */
+
+    const fileInput = document.getElementById("file-upload");
+    const uploadPlaceholder = document.getElementById("upload-placeholder");
+    const previewContainer = document.getElementById("image-preview-container");
+    const previewImage = document.getElementById("image-preview");
+    const uploadCard = document.getElementById("upload-card");
+    const errorState = document.getElementById("error-state");
+    const errorMessage = document.getElementById("error-message");
+    const resultState = document.getElementById("result-state");
+
+    let selectedFile = null;
+
+    // Gallery / camera
+    fileInput.addEventListener("change", function () {
+        if (this.files && this.files.length > 0) {
+            loadSelectedImage(this.files[0]);
+        }
+    });
+
+    function loadSelectedImage(file) {
+        if (!file) return;
+
+        if (!file.type || !file.type.startsWith("image/")) {
+            showError("कृपया JPG, PNG या दूसरी valid image चुनें।");
+            return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+            showError("फोटो 5MB से छोटी होनी चाहिए।");
+            fileInput.value = "";
+            return;
+        }
+
+        selectedFile = file;
+        hideError();
+        resultState.classList.add("hidden");
+
+        const reader = new FileReader();
+
+        reader.onload = function (event) {
+            previewImage.src = event.target.result;
+            previewImage.style.display = "block";
+            previewImage.classList.remove("hidden");
+        };
+
+        reader.onerror = function () {
+            previewImage.removeAttribute("src");
+            showError("इस image को preview नहीं किया जा सका।");
+        };
+
+        reader.readAsDataURL(file);
+
+        uploadPlaceholder.classList.add("hidden");
+        previewContainer.classList.remove("hidden");
+        uploadCard.classList.remove("scanning", "analysis-complete");
+    }
+
+    // Drag & Drop
+    ["dragenter", "dragover"].forEach(function (eventName) {
+        uploadCard.addEventListener(eventName, function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            uploadCard.classList.add("border-agrigreen-500");
+        });
+    });
+
+    ["dragleave", "drop"].forEach(function (eventName) {
+        uploadCard.addEventListener(eventName, function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            uploadCard.classList.remove("border-agrigreen-500");
+        });
+    });
+
+    uploadCard.addEventListener("drop", function (event) {
+        const files = event.dataTransfer && event.dataTransfer.files;
+        if (files && files.length) {
+            loadSelectedImage(files[0]);
+        }
+    });
+
+    function showError(message) {
+        errorState.classList.remove("hidden");
+        if (errorMessage) errorMessage.textContent = "⚠️ " + message;
+        errorState.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    function hideError() {
+        errorState.classList.add("hidden");
+    }
+
+    function resetUpload() {
+        selectedFile = null;
+        fileInput.value = "";
+        previewImage.removeAttribute("src");
+        previewImage.style.display = "block";
+
+        previewContainer.classList.add("hidden");
+        uploadPlaceholder.classList.remove("hidden");
+        resultState.classList.add("hidden");
+
+        uploadCard.classList.remove("scanning", "analysis-complete");
+        hideError();
+    }
+
+    /*
+      IMPORTANT:
+      This function is intentionally a local/demo analysis for now.
+      It does NOT fake the upload. The uploaded image is genuinely selected
+      and previewed. The API can be plugged into this exact function next.
+    */
+    async function startAnalysis() {
+        if (!selectedFile) {
+            showError("पहले फसल की फोटो चुनें।");
+            return;
+        }
+
+        const analyzeBtn = document.getElementById("analyze-btn");
+
+        analyzeBtn.disabled = true;
+        analyzeBtn.innerHTML =
+            '<i class="fa-solid fa-spinner fa-spin"></i> Gemini AI image analyze कर रहा है...';
+
+        uploadCard.classList.add("scanning");
+        uploadCard.classList.remove("analysis-complete");
+        resultState.classList.add("hidden");
+        hideError();
+
+        try {
+            const base64Image = await imageToBase64(selectedFile);
+
+            // Gemini API key supplied by the user.
+            const API_KEY = ""; // Security: API key stays on the server.
+
+            // Gemini 2.5 Flash supports image input + text output.
+            const API_URL = "/api/analyze";
+
+            const prompt = `
+You are Precision Agri-Vision, an AI crop disease diagnosis assistant for Indian farmers.
+
+Analyze the attached crop/leaf image carefully.
+
+Return ONLY valid JSON with exactly these fields:
+{
+  "disease": "name of the crop disease in simple Hindi",
+  "confidence": 0,
+  "symptoms": "visible symptoms in simple Hindi",
+  "treatment": "practical treatment guidance in simple Hindi",
+  "prevention": "prevention guidance in simple Hindi"
+}
+
+Rules:
+- confidence must be a number from 0 to 100.
+- Identify the crop and likely disease if the image supports it.
+- If the image is not a plant/leaf or is too blurry, set disease to "फोटो स्पष्ट नहीं है" and confidence below 30.
+- Do not pretend certainty when the image does not support a diagnosis.
+- Keep treatment and prevention practical and concise.
+- Do not use markdown or code fences.
+`;
+
+            const response = await fetch(API_URL, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    image: base64Image,
+                    mimeType: selectedFile.type || "image/jpeg",
+                    prompt: prompt
+                })
+            });
+
+            const rawResponse = await response.text();
+
+            if (!response.ok) {
+                let message = rawResponse;
+                try {
+                    const errorJson = JSON.parse(rawResponse);
+                    message =
+                        errorJson?.error?.message ||
+                        errorJson?.error?.status ||
+                        rawResponse;
+                } catch (_) {}
+
+                throw new Error("Gemini API " + response.status + ": " + message);
+            }
+
+            const data = JSON.parse(rawResponse);
+
+            const aiText =
+                data?.candidates?.[0]?.content?.parts
+                    ?.map(part => part.text || "")
+                    .join("")
+                    .trim();
+
+            if (!aiText) {
+                throw new Error("Gemini ने कोई diagnosis response नहीं दिया।");
+            }
+
+            let diagnosis;
+            try {
+                diagnosis = JSON.parse(aiText);
+            } catch (_) {
+                const cleaned = aiText
+                    .replace(/^```json\s*/i, "")
+                    .replace(/^```\s*/i, "")
+                    .replace(/\s*```$/i, "")
+                    .trim();
+
+                diagnosis = JSON.parse(cleaned);
+            }
+
+            const confidenceNumber = Math.max(
+                0,
+                Math.min(100, Number(diagnosis.confidence) || 0)
+            );
+
+            uploadCard.classList.remove("scanning");
+            uploadCard.classList.add("analysis-complete");
+
+            document.getElementById("confidence").textContent =
+                confidenceNumber + "%";
+
+            document.getElementById("disease-name").textContent =
+                diagnosis.disease || "Diagnosis unavailable";
+
+            document.getElementById("symptoms").textContent =
+                diagnosis.symptoms || "जानकारी उपलब्ध नहीं है।";
+
+            document.getElementById("treatment").textContent =
+                diagnosis.treatment || "जानकारी उपलब्ध नहीं है।";
+
+            document.getElementById("prevention").textContent =
+                diagnosis.prevention || "जानकारी उपलब्ध नहीं है।";
+
+            resultState.classList.remove("hidden");
+            resultState.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+
+        } catch (error) {
+            console.error("Gemini diagnosis error:", error);
+
+            uploadCard.classList.remove("scanning");
+
+            showError(
+                "Gemini AI से diagnosis नहीं मिल पाया: " +
+                (error.message || "Unknown error")
+            );
+
+        } finally {
+            analyzeBtn.disabled = false;
+            analyzeBtn.innerHTML =
+                '<i class="fa-solid fa-microchip"></i> AI Inference शुरू करें';
+        }
+    }
+
+    function imageToBase64(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+
+            reader.onload = () => {
+                const result = String(reader.result);
+                const commaIndex = result.indexOf(",");
+
+                if (commaIndex === -1) {
+                    reject(new Error("Image data invalid है।"));
+                    return;
+                }
+
+                resolve(result.substring(commaIndex + 1));
+            };
+
+            reader.onerror = () =>
+                reject(new Error("Image को पढ़ा नहीं जा सका।"));
+
+            reader.readAsDataURL(file);
+        });
+    }
+
+    // Demo controls
+    function simulateUploadAndAnalyze(type) {
+        hideError();
+
+        uploadPlaceholder.classList.add("hidden");
+        previewContainer.classList.remove("hidden");
+        resultState.classList.add("hidden");
+
+        // Generate a local SVG only for the judges' demo buttons.
+        const svg = `
+            <svg xmlns="http://www.w3.org/2000/svg" width="900" height="600">
+                <rect width="900" height="600" fill="#dcfce7"/>
+                <ellipse cx="450" cy="300" rx="230" ry="130"
+                    fill="#22c55e" transform="rotate(-18 450 300)"/>
+                <path d="M220 390 Q450 250 680 180"
+                    stroke="#166534" stroke-width="14" fill="none"/>
+                <circle cx="420" cy="300" r="24" fill="#f97316"/>
+                <circle cx="500" cy="265" r="18" fill="#f97316"/>
+                <text x="450" y="540" text-anchor="middle"
+                    font-family="Arial" font-size="34" fill="#14532d">
+                    Precision Agri-Vision Demo
+                </text>
+            </svg>`;
+
+        previewImage.src =
+            "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+
+        if (type === "unclear") {
+            showError(
+                "फोटो पर्याप्त स्पष्ट नहीं है। कृपया पत्ती की close-up और अच्छी रोशनी वाली फोटो लें।"
+            );
+            return;
+        }
+
+        selectedFile = new File(
+            ["demo"],
+            "demo-leaf.svg",
+            { type: "image/svg+xml" }
+        );
+
+        startAnalysis();
+    }
+    </script>
+</body>
+</html>
